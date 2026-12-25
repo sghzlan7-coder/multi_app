@@ -1,0 +1,42 @@
+name: Unzip and Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Unzip project
+      run: |
+        unzip -q AndroidMultiLanguageLab-v0.4-mobile-build.zip -d extracted
+        # نقل الملفات للواجهة الرئيسية في حال كانت داخل مجلد فرعي
+        shopt -s dotglob
+        if [ $(ls -1 extracted | wc -l) -eq 1 ] && [ -d extracted/* ]; then
+          mv extracted/*/* .
+        else
+          mv extracted/* .
+        fi
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Grant execute permission
+      run: chmod +x gradlew
+
+    - name: Build Debug APK
+      run: ./gradlew assembleDebug
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: Ready-App-APK
+        path: app/build/outputs/apk/debug/*.apk
